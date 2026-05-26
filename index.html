@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Castex · Planilla UIF</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;background:#F4F7F4;color:#1A2E45;min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+  .hdr{background:#1A2E45;border-radius:14px;padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+  .hdr-l{display:flex;align-items:center;gap:13px}
+  .hdr-logo{height:30px;width:auto}
+  .hdr-sep{width:1px;height:20px;background:rgba(255,255,255,.2)}
+  .hdr-t{color:rgba(255,255,255,.7);font-size:13px}
+  .hdr-tag{background:rgba(57,198,100,.18);border:1px solid rgba(57,198,100,.4);color:#39C664;font-size:11px;font-weight:600;padding:3px 11px;border-radius:20px;letter-spacing:.3px}
+  .card{background:#fff;border-radius:13px;border:1px solid #E4ECE4;padding:22px;margin-bottom:16px}
+  .ctitle{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#39C664;margin-bottom:15px;display:flex;align-items:center;gap:7px}
+  .ctitle::before{content:"";display:block;width:3px;height:13px;background:#39C664;border-radius:2px}
+  .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .dz{border:2px dashed #C4D4C4;border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:#F8FAF8;position:relative;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+  .dz:hover{border-color:#39C664;background:rgba(57,198,100,.04)}
+  .dz.active{border-color:#39C664;border-style:solid;background:rgba(57,198,100,.05)}
+  .dz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .dz-icon{font-size:30px;line-height:1}
+  .dz-label{font-size:14px;font-weight:600;color:#1A2E45}
+  .dz-sub{font-size:12px;color:#7A9A7A;line-height:1.5}
+  .chip-area{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(57,198,100,.1);border:1px solid rgba(57,198,100,.35);border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;color:#2A7A3A}
+  .chip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+  .chip-rm{cursor:pointer;opacity:.5;font-size:13px;flex-shrink:0;background:none;border:none;color:inherit;padding:0;line-height:1;transition:opacity .15s}
+  .chip-rm:hover{opacity:1;color:#D04040}
+  .chip-count{font-size:11px;color:#7A9A7A;margin-top:4px;width:100%}
+  .notice{display:flex;gap:9px;padding:11px 15px;border-radius:8px;font-size:12px;line-height:1.6;margin-top:14px;background:rgba(201,168,76,.07);border:1px solid rgba(201,168,76,.3);color:#7A5800}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:15px;font-weight:600;padding:13px 24px;border-radius:10px;border:none;cursor:pointer;transition:all .15s;width:100%}
+  .btn-green{background:#39C664;color:#fff;box-shadow:0 4px 16px rgba(57,198,100,.3)}
+  .btn-green:hover:not(:disabled){background:#2EA557;box-shadow:0 6px 20px rgba(57,198,100,.4)}
+  .btn-green:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  .btn-navy{background:#1A2E45;color:#fff}
+  .btn-navy:hover{background:#243d5c}
+  .btn-ghost{background:transparent;color:#7A9A7A;border:1px solid #C4D4C4}
+  .btn-ghost:hover{border-color:#39C664;color:#39C664}
+  .btn-row{display:flex;gap:10px;margin-top:6px}
+  .btn-row .btn{flex:1;width:auto}
+  .sb{border-radius:10px;padding:14px 16px;display:flex;align-items:flex-start;gap:11px;font-size:13px;line-height:1.6;margin-bottom:14px}
+  .sb-load{background:rgba(26,46,69,.05);border:1px solid rgba(26,46,69,.12);color:#1A2E45}
+  .sb-ok{background:rgba(57,198,100,.07);border:1px solid rgba(57,198,100,.25);color:#1F6B30}
+  .sb-err{background:rgba(224,80,80,.07);border:1px solid rgba(224,80,80,.25);color:#B02020}
+  .sb-icon{font-size:19px;flex-shrink:0;margin-top:1px}
+  .sb-body{flex:1}
+  .sb-title{font-weight:700;margin-bottom:2px;font-size:14px}
+  .sb-detail{opacity:.8;font-size:12px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spinner{width:17px;height:17px;border:2.5px solid rgba(57,198,100,.25);border-top-color:#39C664;border-radius:50%;animation:spin .65s linear infinite;flex-shrink:0;margin-top:2px}
+  .steps{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+  .step{display:flex;align-items:center;gap:8px;font-size:11px;color:#7A9A7A;font-family:monospace}
+  .step.done{color:#39C664}.step.active{color:#1A2E45;font-weight:600}
+  .sdot{width:7px;height:7px;border-radius:50%;background:#C4D4C4;flex-shrink:0}
+  .step.done .sdot{background:#39C664}.step.active .sdot{background:#1A2E45}
+  .rmeta{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:15px}
+  .mi{display:flex;flex-direction:column;gap:2px}
+  .ml{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#7A9A7A}
+  .mv{font-size:18px;font-weight:700;color:#1A2E45}
+  .tw{overflow-x:auto;border-radius:9px;border:1px solid #E4ECE4;margin-bottom:16px;max-height:280px;overflow-y:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}
+  th{background:#1A2E45;color:#fff;padding:9px 11px;text-align:left;font-weight:600;font-size:11px;white-space:nowrap;position:sticky;top:0;z-index:2}
+  td{padding:7px 11px;border-bottom:1px solid #EDF2ED;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  tr:nth-child(even) td{background:#F8FAF8}
+  tr:hover td{background:rgba(57,198,100,.04)}
+  .td-rev{background:#FFFACC!important;color:#9A7000;font-weight:600}
+  .td-empty{color:#C4D4C4;font-style:italic}
+  .rol-c{background:rgba(57,198,100,.15);color:#1F6B30;padding:2px 7px;border-radius:4px;font-weight:700;font-size:10px;white-space:nowrap}
+  .rol-v{background:rgba(232,160,32,.15);color:#8B5E00;padding:2px 7px;border-radius:4px;font-weight:700;font-size:10px;white-space:nowrap}
+  .ftr{text-align:center;margin-top:32px;font-size:11px;color:#7A9A7A}
+  @media(max-width:580px){.dgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="hdr-l">
+      <img class="hdr-logo" src="data:image/png;base64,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" alt="castex">
+      <div class="hdr-sep"></div>
+      <span class="hdr-t">Planilla UIF · Completado automático</span>
+    </div>
+    <span class="hdr-tag">IA · Compliance</span>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">1 · Archivos</div>
+    <div class="dgrid">
+      <div class="dz" id="dz-xls">
+        <input type="file" accept=".xls,.xlsx" id="inp-xls">
+        <div class="dz-icon" id="xls-icon">📊</div>
+        <div class="dz-label" id="xls-label">Planilla Excel base</div>
+        <div class="dz-sub" id="xls-sub">.xls o .xlsx<br>Planilla con columnas UIF</div>
+      </div>
+      <div class="dz" id="dz-docs">
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.txt" multiple id="inp-docs">
+        <div class="dz-icon">📎</div>
+        <div class="dz-label">Documentos legales</div>
+        <div class="dz-sub">PDF · Imagen · Word · Texto<br>Podés subir varios a la vez</div>
+      </div>
+    </div>
+    <div class="chip-area" id="chip-area" style="display:none"></div>
+    <div class="notice">
+      <span style="font-size:14px;flex-shrink:0;margin-top:1px">⚠️</span>
+      <span>PDFs escaneados e imágenes se procesan con visión IA. Montos en pesos equivalentes quedarán como <strong>Revisar</strong> — ingresá la cotización oficial del día antes de presentar.</span>
+    </div>
+  </div>
+
+  <div id="status-area"></div>
+  <div id="run-area">
+    <button class="btn btn-green" id="btn-run" disabled>⚡ Completar planilla UIF</button>
+  </div>
+
+  <div id="result-area" style="display:none">
+    <div class="card" style="margin-top:16px">
+      <div class="ctitle">Resultado</div>
+      <div class="rmeta" id="rmeta"></div>
+      <div class="tw"><table><thead id="t-head"></thead><tbody id="t-body"></tbody></table></div>
+      <div class="btn-row">
+        <button class="btn btn-navy" id="btn-dl">⬇ Descargar Excel completo</button>
+        <button class="btn btn-ghost" id="btn-reset">Nueva operación</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ftr">Castex Propiedades · Herramienta interna compliance UIF · Los datos se procesan de forma segura y no se almacenan</div>
+</div>
+
+<script>
+const state = { xlsFile: null, docs: [], result: null };
+const $ = id => document.getElementById(id);
+
+function updateBtn() {
+  $("btn-run").disabled = !(state.xlsFile && state.docs.length > 0);
+}
+
+function setXls(f) {
+  state.xlsFile = f;
+  $("dz-xls").classList.add("active");
+  $("xls-icon").textContent = "✅";
+  $("xls-label").textContent = "Excel cargado";
+  $("xls-sub").textContent = f.name;
+  updateBtn();
+}
+function clearXls() {
+  state.xlsFile = null;
+  $("dz-xls").classList.remove("active");
+  $("xls-icon").textContent = "📊";
+  $("xls-label").textContent = "Planilla Excel base";
+  $("xls-sub").textContent = ".xls o .xlsx\nPlanilla con columnas UIF";
+  updateBtn();
+}
+
+["dragover"].forEach(e => $("dz-xls").addEventListener(e, ev => { ev.preventDefault(); $("dz-xls").style.borderColor = "#39C664"; }));
+$("dz-xls").addEventListener("dragleave", () => { $("dz-xls").style.borderColor = ""; });
+$("dz-xls").addEventListener("drop", ev => { ev.preventDefault(); $("dz-xls").style.borderColor = ""; const f = ev.dataTransfer.files[0]; if (f) setXls(f); });
+$("inp-xls").addEventListener("change", e => { if (e.target.files[0]) setXls(e.target.files[0]); e.target.value = ""; });
+
+function addDocs(files) { Array.from(files).forEach(f => state.docs.push(f)); renderChips(); updateBtn(); }
+function removeDoc(i) { state.docs.splice(i, 1); renderChips(); updateBtn(); }
+function renderChips() {
+  const ca = $("chip-area");
+  if (!state.docs.length) { ca.style.display = "none"; return; }
+  ca.style.display = "flex";
+  ca.innerHTML = state.docs.map((f, i) =>
+    `<div class="chip"><span class="chip-name">📄 ${f.name}</span><button class="chip-rm" onclick="removeDoc(${i})">✕</button></div>`
+  ).join("") + `<div class="chip-count">${state.docs.length} archivo${state.docs.length !== 1 ? "s" : ""} listo${state.docs.length !== 1 ? "s" : ""}</div>`;
+}
+
+["dragover"].forEach(e => $("dz-docs").addEventListener(e, ev => { ev.preventDefault(); $("dz-docs").style.borderColor = "#39C664"; }));
+$("dz-docs").addEventListener("dragleave", () => { $("dz-docs").style.borderColor = ""; });
+$("dz-docs").addEventListener("drop", ev => { ev.preventDefault(); $("dz-docs").style.borderColor = ""; addDocs(ev.dataTransfer.files); });
+$("inp-docs").addEventListener("change", e => { addDocs(e.target.files); e.target.value = ""; });
+
+function setStatus(type, title, detail, steps) {
+  const el = $("status-area");
+  if (!type) { el.innerHTML = ""; return; }
+  const cls = type === "loading" ? "sb-load" : type === "ok" ? "sb-ok" : "sb-err";
+  const icon = type === "loading" ? `<div class="spinner"></div>` : type === "ok" ? `<span class="sb-icon">✅</span>` : `<span class="sb-icon">❌</span>`;
+  const sh = steps && steps.length ? `<div class="steps">${steps.map(s => `<div class="step ${s.s}"><div class="sdot"></div>${s.s === "active" ? "→ " : s.s === "done" ? "✓ " : "  "}${s.l}</div>`).join("")}</div>` : "";
+  el.innerHTML = `<div class="sb ${cls}">${icon}<div class="sb-body"><div class="sb-title">${title}</div>${detail ? `<div class="sb-detail">${detail}</div>` : ""}${sh}</div></div>`;
+}
+
+function fileToBase64(f) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+}
+function readXlsCols(f) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        res(rows[0] ? rows[0].map(String).filter(Boolean) : []);
+      } catch (err) { rej(err); }
+    };
+    r.onerror = rej; r.readAsArrayBuffer(f);
+  });
+}
+function buildXlsx(cols, rows) {
+  const data = [cols, ...rows.map(r => cols.map(c => r[c] ?? ""))];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), "Hoja1");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ["PLANILLA UIF – LEYENDA"], [],
+    ["REVISAR", "Requiere verificación manual"],
+    ["(vacío)", "Dato no encontrado en el documento"]
+  ]), "Leyenda");
+  return new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })],
+    { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+const PCOLS = ["ID_Operacion","Fecha_de_la_operación","Rol_en_la_Operación_CompradorVendedor","Apellidos_PersonaHumana","Nombres_PersonaHumana","Denominación_Persona_Jurídica","Número_de_CUIT_CUIL_Persona_Humana","Monto_total_de_la_operación_en_moneda_de_origen","Forma_de_pago"];
+
+$("btn-run").addEventListener("click", async () => {
+  $("btn-run").disabled = true;
+  $("result-area").style.display = "none";
+  const steps = [{ l: "Leyendo columnas del Excel", s: "active" }];
+  setStatus("loading", "Preparando archivos…", "", steps);
+
+  try {
+    const cols = await readXlsCols(state.xlsFile);
+    if (!cols.length) throw new Error("No se encontraron columnas en el Excel");
+
+    steps[0].s = "done";
+    steps.push({ l: `Enviando ${state.docs.length} documento(s) al servidor`, s: "active" });
+    setStatus("loading", "Analizando con IA…", "", steps);
+
+    const documents = [];
+    for (const f of state.docs) {
+      const isPdf = f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+      const isImg = f.type.startsWith("image/");
+      if (isPdf) documents.push({ type: "pdf", name: f.name, data: await fileToBase64(f) });
+      else if (isImg) documents.push({ type: "image", name: f.name, mediaType: f.type, data: await fileToBase64(f) });
+      else documents.push({ type: "text", name: f.name, text: await f.text() });
+    }
+
+    const resp = await fetch("/api/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ columns: cols, documents })
+    });
+    if (!resp.ok) {
+      const e = await resp.json().catch(() => ({}));
+      throw new Error(e?.error || `Error del servidor: ${resp.status}`);
+    }
+    const { rows } = await resp.json();
+    if (!Array.isArray(rows) || !rows.length) throw new Error("La IA no devolvió filas válidas");
+
+    steps[1].s = "done";
+    steps.push({ l: "Construyendo archivo Excel", s: "active" });
+    setStatus("loading", "Construyendo Excel…", "", steps);
+
+    const now = new Date();
+    const ts = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}`;
+    state.result = { cols, rows, blob: buildXlsx(cols, rows), filename: `planilla_UIF_${ts}.xlsx` };
+    steps[2].s = "done";
+
+    const rev = rows.reduce((a, r) => a + Object.values(r).filter(v => v === "Revisar").length, 0);
+    $("rmeta").innerHTML = `<div class="mi"><div class="ml">Filas generadas</div><div class="mv">${rows.length}</div></div><div class="mi"><div class="ml">Columnas</div><div class="mv">${cols.length}</div></div><div class="mi"><div class="ml">A revisar</div><div class="mv" style="color:#E8A020">${rev}</div></div>`;
+
+    const pc = PCOLS.filter(c => cols.includes(c));
+    $("t-head").innerHTML = "<tr><th>#</th>" + pc.map(c => `<th>${c.replace(/_/g," ").slice(0,24)}</th>`).join("") + "</tr>";
+    $("t-body").innerHTML = rows.map((row, ri) =>
+      `<tr><td style="color:#7A9A7A;font-family:monospace;font-size:10px">${ri+1}</td>${pc.map(c => {
+        const v = row[c] ?? "";
+        if (c === "Rol_en_la_Operación_CompradorVendedor") return `<td><span class="${v==="Comprador"?"rol-c":"rol-v"}">${v||"—"}</span></td>`;
+        if (v === "Revisar") return `<td class="td-rev">⚠️ Revisar</td>`;
+        if (!v) return `<td class="td-empty">—</td>`;
+        return `<td>${v}</td>`;
+      }).join("")}</tr>`
+    ).join("");
+
+    $("result-area").style.display = "block";
+    setStatus("ok", `¡Listo! ${rows.length} fila${rows.length!==1?"s":""} generadas`, "Revisá los campos en amarillo antes de presentar.", steps);
+
+  } catch (err) {
+    $("btn-run").disabled = false;
+    setStatus("error", "Error al procesar", err.message);
+  }
+});
+
+$("btn-dl").addEventListener("click", () => {
+  if (!state.result?.blob) return;
+  const url = URL.createObjectURL(state.result.blob);
+  const a = document.createElement("a"); a.href = url; a.download = state.result.filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$("btn-reset").addEventListener("click", () => {
+  state.xlsFile = null; state.docs = []; state.result = null;
+  clearXls(); renderChips(); updateBtn(); setStatus(null);
+  $("result-area").style.display = "none";
+});
+</script>
+</body>
+</html>
